@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}E-Commerce AI Agent{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container-fluid">
+            <a class="navbar-brand mb-0 h1 text-white text-decoration-none" href="/">🛒 E-Commerce AI Agent</a>
+            <span class="navbar-text text-muted d-none d-md-inline">Find the best deals online</span>
+            <div class="ms-auto d-flex align-items-center">
+                <span id="userInfo" class="navbar-text me-3 text-white" style="display: none;"></span>
+                <a class="nav-link text-white me-2" href="{{ url_for('signin') }}" id="signinLink" style="display: inline-block;">Sign In</a>
+                <a class="nav-link text-white me-2" href="{{ url_for('signup') }}" id="signupLink" style="display: inline-block;">Sign Up</a>
+                <a class="nav-link text-white me-2" href="/home" id="homeLink" style="display: none;">Home</a>
+                <a class="nav-link text-white" href="#" id="signoutLink" style="display: none;" onclick="signOut(); return false;">Sign Out</a>
+            </div>
+        </div>
+    </nav>
+    <div class="container mt-4">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ 'danger' if category == 'error' else 'success' }} alert-dismissible fade show" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        {% block content %}{% endblock %}
+    </div>
+    <footer class="mt-5 mb-3 text-center text-muted">
+        <p>Powered by E-Commerce AI Agent | Real-time Price Comparison</p>
+    </footer>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Immediate nav toggle based on stored session (fallback before Firebase initializes)
+        (function(){
+            try{
+                const userStr = sessionStorage.getItem('user') || localStorage.getItem('user');
+                const user = userStr ? JSON.parse(userStr) : null;
+                const userInfo = document.getElementById('userInfo');
+                const signinLink = document.getElementById('signinLink');
+                const signupLink = document.getElementById('signupLink');
+                const signoutLink = document.getElementById('signoutLink');
+                const homeLink = document.getElementById('homeLink');
+
+                if (user) {
+                    if (userInfo) { userInfo.textContent = `Welcome, ${user.displayName || user.email}`; userInfo.style.display = 'inline-block'; }
+                    if (signinLink) signinLink.style.display = 'none';
+                    if (signupLink) signupLink.style.display = 'none';
+                    if (homeLink) homeLink.style.display = 'inline-block';
+                    if (signoutLink) signoutLink.style.display = 'inline-block';
+                } else {
+                    if (userInfo) userInfo.style.display = 'none';
+                    if (signinLink) signinLink.style.display = 'inline-block';
+                    if (signupLink) signupLink.style.display = 'inline-block';
+                    if (homeLink) homeLink.style.display = 'none';
+                    if (signoutLink) signoutLink.style.display = 'none';
+                }
+                }catch(e){ console.error('Nav session check error', e); }
+
+                // Ensure a safe fallback signOut function exists (will clear client session storage and call server logout)
+                if (!window.signOut) {
+                    window.signOut = function(){
+                        try{
+                            sessionStorage.removeItem('user');
+                            localStorage.removeItem('user');
+                        }catch(e){ }
+                        try{
+                            // call server-side logout to clear any server session/cookies
+                            fetch('/logout', {method: 'GET', credentials: 'same-origin'}).finally(()=>{
+                                try{ window.location.replace('/'); }catch(e){}
+                            });
+                        }catch(e){ try{ window.location.href = '/'; }catch(e){} }
+                    };
+                }
+
+                // When returning to this tab/window, reload to sync auth state across windows
+                document.addEventListener('visibilitychange', function(){
+                    if (document.visibilityState === 'visible') {
+                        try { window.location.reload(); } catch(e) { console.error('Reload failed', e); }
+                    }
+                });
+        })();
+    </script>
+    <script type="module">
+        // Check authentication status on page load
+        try {
+            import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
+            import { getAuth, onAuthStateChanged, signOut as firebaseSignOut } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js';
+
+            // Firebase configuration
+            const firebaseConfig = {
+                apiKey: "AIzaSyDIqWswegUS0OE68tpPjNd_4AQ3wrnYvZk",
+                authDomain: "ecommerce-614e8.firebaseapp.com",
+                projectId: "ecommerce-614e8",
+                storageBucket: "ecommerce-614e8.firebasestorage.app",
+                messagingSenderId: "526858356118",
+                appId: "1:526858356118:web:2c8a9a5ff0625a6d3a49b7"
+            };
+
+            // Initialize Firebase (config is now set)
+            if (firebaseConfig.apiKey) {
+                // Initialize Firebase
+                const app = initializeApp(firebaseConfig);
+                const auth = getAuth(app);
+
+                // Check auth state and redirect if needed
+                onAuthStateChanged(auth, (user) => {
+                    const userInfo = document.getElementById('userInfo');
+                    const signinLink = document.getElementById('signinLink');
+                    const signupLink = document.getElementById('signupLink');
+                    const signoutLink = document.getElementById('signoutLink');
+                    const currentPath = window.location.pathname;
+
+                    const homeLink = document.getElementById('homeLink');
+                    
+                    if (user) {
+                        // User is signed in
+                        userInfo.textContent = `Welcome, ${user.displayName || user.email}`;
+                        userInfo.style.display = 'inline-block';
+                        if (signinLink) signinLink.style.display = 'none';
+                        if (signupLink) signupLink.style.display = 'none';
+                        if (homeLink) homeLink.style.display = 'inline-block';
+                        if (signoutLink) signoutLink.style.display = 'inline-block';
+                        
+                        // Store user session
+                        sessionStorage.setItem('user', JSON.stringify({
+                            uid: user.uid,
+                            email: user.email,
+                            displayName: user.displayName
+                        }));
+                        
+                        // Redirect from landing page to home if logged in
+                        if (currentPath === '/') {
+                            window.location.href = '/home';
+                        }
+                    } else {
+                        // User is signed out
+                        userInfo.style.display = 'none';
+                        if (signinLink) signinLink.style.display = 'inline-block';
+                        if (signupLink) signupLink.style.display = 'inline-block';
+                        if (homeLink) homeLink.style.display = 'none';
+                        if (signoutLink) signoutLink.style.display = 'none';
+                        
+                        // Clear session
+                        sessionStorage.removeItem('user');
+                        localStorage.removeItem('user');
+                        
+                        // Redirect from home to landing page if not logged in
+                        if (currentPath === '/home') {
+                            window.location.href = '/';
+                        }
+                    }
+                });
+
+                // Global sign out function
+                window.signOut = async function() {
+                    try {
+                        await firebaseSignOut(auth);
+                        sessionStorage.removeItem('user');
+                        localStorage.removeItem('user');
+                        window.location.replace('/');
+                    } catch (error) {
+                        console.error('Sign out error:', error);
+                        alert('Error signing out. Please try again.');
+                    }
+                };
+            } else {
+                console.warn('Firebase not configured. Please update Firebase config in templates.');
+            }
+        } catch (error) {
+            console.error('Firebase initialization error:', error);
+        }
+    </script>
+</body>
+</html>

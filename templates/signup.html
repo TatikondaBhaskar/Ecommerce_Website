@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+
+{% block title %}Sign Up - E-Commerce AI Agent{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-5">
+        <div class="card shadow-sm">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0">📝 Sign Up</h5>
+            </div>
+            <div class="card-body">
+                <form id="signupForm">
+                    <div class="mb-3">
+                        <label for="name" class="form-label">Full Name</label>
+                        <input 
+                            type="text" 
+                            class="form-control" 
+                            id="name" 
+                            name="name"
+                            placeholder="John Doe"
+                            required
+                        >
+                    </div>
+                    <div class="mb-3">
+                        <label for="email" class="form-label">Email Address</label>
+                        <input 
+                            type="email" 
+                            class="form-control" 
+                            id="email" 
+                            name="email"
+                            placeholder="your@email.com"
+                            required
+                        >
+                    </div>
+                    <div class="mb-3">
+                        <label for="password" class="form-label">Password</label>
+                        <input 
+                            type="password" 
+                            class="form-control" 
+                            id="password" 
+                            name="password"
+                            placeholder="Minimum 6 characters"
+                            minlength="6"
+                            required
+                        >
+                        <small class="form-text text-muted">Password must be at least 6 characters long</small>
+                    </div>
+                    <div class="mb-3">
+                        <label for="confirmPassword" class="form-label">Confirm Password</label>
+                        <input 
+                            type="password" 
+                            class="form-control" 
+                            id="confirmPassword" 
+                            name="confirmPassword"
+                            placeholder="Re-enter your password"
+                            required
+                        >
+                    </div>
+                    <button type="submit" class="btn btn-success w-100 mb-3">
+                        Create Account
+                    </button>
+                    <div class="text-center">
+                        <p class="mb-0">Already have an account? <a href="{{ url_for('signin') }}">Sign In</a></p>
+                    </div>
+                </form>
+                <div id="errorMessage" class="alert alert-danger mt-3" style="display: none;"></div>
+                <div id="successMessage" class="alert alert-success mt-3" style="display: none;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
+    import { getAuth, createUserWithEmailAndPassword, updateProfile } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js';
+
+    // Firebase configuration
+    const firebaseConfig = {
+        apiKey: "AIzaSyDIqWswegUS0OE68tpPjNd_4AQ3wrnYvZk",
+        authDomain: "ecommerce-614e8.firebaseapp.com",
+        projectId: "ecommerce-614e8",
+        storageBucket: "ecommerce-614e8.firebasestorage.app",
+        messagingSenderId: "526858356118",
+        appId: "1:526858356118:web:2c8a9a5ff0625a6d3a49b7"
+    };
+
+    // Initialize Firebase
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+
+    // Handle sign up form submission
+    document.getElementById('signupForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        const name = document.getElementById('name').value;
+        const email = document.getElementById('email').value;
+        const password = document.getElementById('password').value;
+        const confirmPassword = document.getElementById('confirmPassword').value;
+        const errorMessage = document.getElementById('errorMessage');
+        const successMessage = document.getElementById('successMessage');
+        
+        errorMessage.style.display = 'none';
+        successMessage.style.display = 'none';
+        
+        // Validate passwords match
+        if (password !== confirmPassword) {
+            errorMessage.textContent = 'Passwords do not match!';
+            errorMessage.style.display = 'block';
+            return;
+        }
+        
+        try {
+            const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+            const user = userCredential.user;
+            
+            // Update user profile with name
+            await updateProfile(user, {
+                displayName: name
+            });
+            
+            // Store user info in sessionStorage and localStorage for persistence
+            const userData = {
+                uid: user.uid,
+                email: user.email,
+                displayName: name
+            };
+            sessionStorage.setItem('user', JSON.stringify(userData));
+            localStorage.setItem('user', JSON.stringify(userData));
+            
+            successMessage.textContent = 'Account created successfully! Redirecting...';
+            successMessage.style.display = 'block';
+            
+            // Redirect to home page after 1 second
+            setTimeout(() => {
+                window.location.href = '/home';
+            }, 1000);
+        } catch (error) {
+            let errorMsg = error.message;
+            if (error.code === 'auth/email-already-in-use') {
+                errorMsg = 'This email is already registered. Please sign in instead.';
+            } else if (error.code === 'auth/weak-password') {
+                errorMsg = 'Password is too weak. Please use a stronger password.';
+            } else if (error.code === 'auth/invalid-email') {
+                errorMsg = 'Invalid email address. Please check and try again.';
+            }
+            errorMessage.textContent = errorMsg;
+            errorMessage.style.display = 'block';
+        }
+    });
+</script>
+{% endblock %}
+

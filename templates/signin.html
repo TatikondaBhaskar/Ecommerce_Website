@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+
+{% block title %}Sign In - E-Commerce AI Agent{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-5">
+        <div class="card shadow-sm">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">🔐 Sign In</h5>
+            </div>
+            <div class="card-body">
+                <form id="signinForm">
+                    <div class="mb-3">
+                        <label for="email" class="form-label">Email Address</label>
+                        <input 
+                            type="email" 
+                            class="form-control" 
+                            id="email" 
+                            name="email"
+                            placeholder="your@email.com"
+                            required
+                        >
+                    </div>
+                    <div class="mb-3">
+                        <label for="password" class="form-label">Password</label>
+                        <input 
+                            type="password" 
+                            class="form-control" 
+                            id="password" 
+                            name="password"
+                            placeholder="Enter your password"
+                            required
+                        >
+                    </div>
+                    <div class="mb-3 form-check">
+                        <input type="checkbox" class="form-check-input" id="rememberMe">
+                        <label class="form-check-label" for="rememberMe">
+                            Remember me
+                        </label>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100 mb-3">
+                        Sign In
+                    </button>
+                    <div class="text-center">
+                        <p class="mb-0">Don't have an account? <a href="{{ url_for('signup') }}">Sign Up</a></p>
+                    </div>
+                </form>
+                <div id="errorMessage" class="alert alert-danger mt-3" style="display: none;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
+    import { getAuth, signInWithEmailAndPassword } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js';
+
+    // Firebase configuration
+    const firebaseConfig = {
+        apiKey: "AIzaSyDIqWswegUS0OE68tpPjNd_4AQ3wrnYvZk",
+        authDomain: "ecommerce-614e8.firebaseapp.com",
+        projectId: "ecommerce-614e8",
+        storageBucket: "ecommerce-614e8.firebasestorage.app",
+        messagingSenderId: "526858356118",
+        appId: "1:526858356118:web:2c8a9a5ff0625a6d3a49b7"
+    };
+
+    // Initialize Firebase
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+
+    // Handle sign in form submission
+    document.getElementById('signinForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        const email = document.getElementById('email').value;
+        const password = document.getElementById('password').value;
+        const errorMessage = document.getElementById('errorMessage');
+        
+        errorMessage.style.display = 'none';
+        
+        try {
+            const userCredential = await signInWithEmailAndPassword(auth, email, password);
+            const user = userCredential.user;
+            
+            // Store user info in sessionStorage and localStorage for persistence
+            const userData = {
+                uid: user.uid,
+                email: user.email,
+                displayName: user.displayName
+            };
+            sessionStorage.setItem('user', JSON.stringify(userData));
+            localStorage.setItem('user', JSON.stringify(userData));
+            
+            // Redirect to home page
+            window.location.href = '/home';
+        } catch (error) {
+            errorMessage.textContent = error.message;
+            errorMessage.style.display = 'block';
+        }
+    });
+</script>
+{% endblock %}
+
